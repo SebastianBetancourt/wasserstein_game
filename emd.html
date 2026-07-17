@@ -115,6 +115,55 @@
       background: color-mix(in srgb, var(--mu) 8%, white);
     }
 
+    .status-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .status-row .movement-counter-below {
+      margin: 0;
+    }
+
+    .distribution-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border: 1px solid rgba(22, 32, 51, 0.10);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--muted);
+      box-shadow: 0 6px 18px rgba(27, 39, 72, 0.07);
+      font-weight: 800;
+      transition:
+        color .18s ease,
+        background .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease;
+    }
+
+    .distribution-check .check-icon {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+
+    .distribution-check.is-match {
+      color: #2e7d32;
+      background: #f1fff3;
+      border-color: rgba(46, 125, 50, 0.28);
+      box-shadow: 0 7px 20px rgba(46, 125, 50, 0.12);
+    }
+
     .distributions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -427,8 +476,22 @@
           <div class="total">5 events</div>
         </div>
         <div class="plot"></div>
-        <div class="summary" aria-live="polite"></disidedv>
-
+        <div class="summary" aria-live="polite"></div>
+        <div class="status-row">
+          <div class="movement-counter movement-counter-below" aria-live="polite">
+            Cost:
+            <span id="movement-counter">0</span>
+          </div>
+          <div
+            id="distribution-check"
+            class="distribution-check"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="check-icon" aria-hidden="true">✓</span>
+            <span class="check-label">Distributions differ</span>
+          </div>
+        </div>
       </article>
 
       <article class="card nu" data-distribution="nu">
@@ -444,10 +507,6 @@
         </div>
         <div class="plot"></div>
         <div class="summary" aria-live="polite"></div>
-        <div class="movement-counter movement-counter-below" aria-live="polite">
-          Cost:
-          <span id="movement-counter">0</span>
-        </div>
       </article>
     </section>
   </main>
@@ -473,6 +532,19 @@
     function addMovementCost(fromColumn, toColumn) {
       movementCost += Math.abs(toColumn - fromColumn);
       updateMovementCounter();
+    }
+
+    function updateDistributionCheck() {
+      const muCounts = counts(state.mu);
+      const nuCounts = counts(state.nu);
+      const areEqual = muCounts.every((value, index) => value === nuCounts[index]);
+
+      const indicator = document.getElementById("distribution-check");
+      if (!indicator) return;
+
+      indicator.classList.toggle("is-match", areEqual);
+      indicator.querySelector(".check-label").textContent =
+        areEqual ? "Distributions match" : "Distributions differ";
     }
 
     function counts(values) {
@@ -533,6 +605,8 @@
       card.querySelector(".summary").innerHTML = c.map((n, i) =>
         `<span><strong>${n}/5</strong>P(${i + 1})</span>`
       ).join("");
+
+      updateDistributionCheck();
     }
 
     function startDrag(event) {
@@ -664,10 +738,10 @@
 
     document.querySelectorAll(".card").forEach(makePlot);
     updateMovementCounter();
+    updateDistributionCheck();
     document.getElementById("randomize").addEventListener("click", randomize);
     document.getElementById("reset").addEventListener("click", reset);
   </script>
 </body>
 </html>
-
 
